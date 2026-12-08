@@ -19,7 +19,11 @@ jobs:
           java-version: '17'
       - run: npm install
       - run: npx expo prebuild --platform android --clean
-      - name: Build Debug APK
+      - name: Bundle JS into APK Assets
+        run: |
+          mkdir -p android/app/src/main/assets
+          npx expo export:embed --platform android --entry-file node_modules/expo/AppEntry.js --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res --dev false
+      - name: Build Standalone APK
         run: |
           cd android
           sed -i 's/org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m/' gradle.properties
