@@ -8,7 +8,7 @@ const HTML_CONTENT = `
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Crypto & Gold Analyzer Pro</title>
+<title>Crypto & Gold Pro</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
   body { background: #070d19; color: #f8fafc; padding: 12px; padding-bottom: 40px; }
@@ -27,7 +27,7 @@ const HTML_CONTENT = `
   .sig-long { background: #052e16; border-color: #22c55e; }
   .sig-short { background: #450a0a; border-color: #ef4444; }
   .sig-wait { background: #1e293b; border-color: #f59e0b; }
-  .metric-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+  .metric-val { font-size: 14px; font-weight: 800; margin-top: 2px; }
   .green { color: #4ade80; }
   .red { color: #f87171; }
   .yellow { color: #facc15; }
@@ -39,8 +39,8 @@ const HTML_CONTENT = `
 <body>
   <div class="header">
     <div>
-      <div class="title">⚡ DELTA & GOLD PRO</div>
-      <div style="font-size:11px;color:#94a3b8;">13-Layer + Smart Gatekeeper (2s Live)</div>
+      <div class="title">⚡ DELTA & GOLD PRO v2</div>
+      <div style="font-size:11px;color:#94a3b8;">1H EMA50 + VWAP + MACD + Wilder ADX</div>
     </div>
     <div class="badge" id="statusBadge">● 2s LIVE</div>
   </div>
@@ -57,8 +57,8 @@ const HTML_CONTENT = `
     <div class="card">
       <label>२. एन्ट्री टाईमफ्रेम</label>
       <select id="tf" onchange="fullScan()">
-        <option value="5m" selected>५ मिनिटे (15m Sync)</option>
-        <option value="15m">१५ मिनिटे (Intraday)</option>
+        <option value="5m" selected>५ मिनिटे (Scalp/Intraday)</option>
+        <option value="15m">१५ मिनिटे (Swing)</option>
       </select>
     </div>
   </div>
@@ -69,11 +69,11 @@ const HTML_CONTENT = `
       <input type="number" id="capitalInr" value="15000" onchange="fullScan()" />
     </div>
     <div class="card">
-      <label>४. लिव्हरेज (Leverage)</label>
+      <label>४. सुरक्षित लिव्हरेज</label>
       <select id="lev" onchange="fullScan()">
-        <option value="5" selected>5x (Safe)</option>
-        <option value="10">10x (Moderate)</option>
-        <option value="20">20x (High Risk)</option>
+        <option value="5" selected>5x (Safe - Best)</option>
+        <option value="10">10x (Pro Limit)</option>
+        <option value="3">3x (Ultra Safe)</option>
       </select>
     </div>
   </div>
@@ -92,9 +92,9 @@ const HTML_CONTENT = `
   </div>
 
   <div class="signal-card sig-wait" id="signalBox">
-    <div style="font-size:12px;font-weight:700;color:#cbd5e1;" id="sigHeader">🔍 13-Layer मार्केट स्कॅन सुरू...</div>
+    <div style="font-size:12px;font-weight:700;color:#cbd5e1;" id="sigHeader">🔍 6-Factor Crypto स्कॅन सुरू...</div>
     <div style="font-size:20px;font-weight:900;margin:6px 0;" id="sigMain">प्रतीक्षा करा (WAIT)</div>
-    <div style="font-size:12px;color:#fde047;" id="sigSub">Delta चार्ट आणि 15m ट्रेंड तपासत आहे...</div>
+    <div style="font-size:12px;color:#fde047;" id="sigSub">1H ट्रेंड, MACD आणि Live Price तपासत आहे...</div>
   </div>
 
   <div class="grid2">
@@ -118,11 +118,11 @@ const HTML_CONTENT = `
 
   <div class="grid3">
     <div class="card">
-      <label>15m मुख्य ट्रेंड</label>
-      <div class="metric-val" id="trend15m">--</div>
+      <label>1H EMA 50 ट्रेंड</label>
+      <div class="metric-val" id="trend1h">--</div>
     </div>
     <div class="card">
-      <label>ADX (14) ताकद</label>
+      <label>Wilder ADX (14)</label>
       <div class="metric-val" id="adxVal">--</div>
     </div>
     <div class="card">
@@ -134,30 +134,40 @@ const HTML_CONTENT = `
       <div class="metric-val" id="emaVal">--</div>
     </div>
     <div class="card">
-      <label>RSI (14)</label>
-      <div class="metric-val" id="rsiVal">--</div>
+      <label>MACD मोमेंटम</label>
+      <div class="metric-val" id="macdVal">--</div>
     </div>
     <div class="card">
-      <label>कमाल रिस्क (2%)</label>
-      <div class="metric-val yellow" id="riskInr">₹300</div>
+      <label>RSI (52-68 / 32-48)</label>
+      <div class="metric-val" id="rsiVal">--</div>
     </div>
   </div>
 
   <div class="pattern-box" id="analysisBox">
-    🧠 <b>संस्थात्मक विश्लेषण:</b> Delta लाईव्ह डेटा लोड होत आहे...
+    🧠 <b>Crypto Pro विश्लेषण:</b> डेटा लोड होत आहे...
   </div>
 
   <button class="btn" onclick="fullScan()">🔄 आत्ता पूर्ण स्कॅन करा (Tick: 2s)</button>
 
 <script>
 let lastLivePrice = 0;
-let cachedIndicators = null;
+let cachedState = null;
 
-function calcEMA(arr, period) {
+function calcEMAArray(arr, period) {
   let k = 2 / (period + 1);
-  let ema = arr[0];
-  for (let i = 1; i < arr.length; i++) ema = arr[i] * k + ema * (1 - k);
-  return ema;
+  let res = [arr[0]];
+  for (let i = 1; i < arr.length; i++) res.push(arr[i] * k + res[i - 1] * (1 - k));
+  return res;
+}
+
+function calcMACD(closes) {
+  const ema12 = calcEMAArray(closes, 12);
+  const ema26 = calcEMAArray(closes, 26);
+  const macdLine = ema12.map((v, i) => v - ema26[i]);
+  const signalLine = calcEMAArray(macdLine, 9);
+  const lastM = macdLine[macdLine.length - 1];
+  const lastS = signalLine[signalLine.length - 1];
+  return { macd: lastM, signal: lastS, hist: lastM - lastS };
 }
 
 function calcRSI(closes, period = 14) {
@@ -171,7 +181,7 @@ function calcRSI(closes, period = 14) {
   return 100 - (100 / (1 + rs));
 }
 
-function calcADX(klines, period = 14) {
+function calcWilderADX(klines, period = 14) {
   let trs = [], plusDM = [], minusDM = [];
   for (let i = 1; i < klines.length; i++) {
     let h = parseFloat(klines[i][2]), l = parseFloat(klines[i][3]), pc = parseFloat(klines[i-1][4]);
@@ -182,11 +192,18 @@ function calcADX(klines, period = 14) {
     plusDM.push(up > down && up > 0 ? up : 0);
     minusDM.push(down > up && down > 0 ? down : 0);
   }
-  let atr = trs.slice(-period).reduce((a,b)=>a+b,0) / period;
-  let pdi = (plusDM.slice(-period).reduce((a,b)=>a+b,0) / period) / (atr || 1) * 100;
-  let mdi = (minusDM.slice(-period).reduce((a,b)=>a+b,0) / period) / (atr || 1) * 100;
-  let dx = Math.abs(pdi - mdi) / ((pdi + mdi) || 1) * 100;
-  return { adx: dx, atr: atr };
+  let dxList = [];
+  for (let i = period; i <= trs.length; i++) {
+    let atr = trs.slice(i - period, i).reduce((a,b)=>a+b,0) / period;
+    let pdi = (plusDM.slice(i - period, i).reduce((a,b)=>a+b,0) / period) / (atr || 1) * 100;
+    let mdi = (minusDM.slice(i - period, i).reduce((a,b)=>a+b,0) / period) / (atr || 1) * 100;
+    let dx = Math.abs(pdi - mdi) / ((pdi + mdi) || 1) * 100;
+    dxList.push({ dx, pdi, mdi, atr });
+  }
+  const recent = dxList.slice(-period);
+  const adx = recent.reduce((a, b) => a + b.dx, 0) / (recent.length || 1);
+  const last = recent[recent.length - 1] || { pdi: 0, mdi: 0, atr: 0 };
+  return { adx, pdi: last.pdi, mdi: last.mdi, atr: last.atr };
 }
 
 function getSessionInfo() {
@@ -197,6 +214,91 @@ function getSessionInfo() {
   if (hr >= 18.5 && hr <= 23.5) return { name: "🔥 US/NY Prime Session", active: true };
   if (hr >= 13.5 && hr < 18.5) return { name: "⚡ London Session Active", active: true };
   return { name: "🐢 Asian Low-Volume Zone", active: false };
+}
+
+function evaluateSignal(price) {
+  if (!cachedState) return;
+  const { ema50_1h, vwap, ema9, ema21, rsi, adx, pdi, mdi, atr, macdHist, patText, bearishReversal, bullishReversal, sess, sym, capInr, lev } = cachedState;
+
+  const isMacroBull = price > ema50_1h;
+  const isMacroBear = price < ema50_1h;
+  const liveAboveEmas = price > ema9 && price > ema21 && ema9 > ema21;
+  const liveBelowEmas = price < ema9 && price < ema21 && ema9 < ema21;
+  const aboveVwap = price > vwap;
+  const belowVwap = price < vwap;
+
+  document.getElementById('trend1h').innerHTML = isMacroBull ? '<span class="green">BULL (>' + ema50_1h.toFixed(0) + ') ▲</span>' : '<span class="red">BEAR (<' + ema50_1h.toFixed(0) + ') ▼</span>';
+  document.getElementById('vwapVal').innerHTML = aboveVwap ? '<span class="green">$' + vwap.toFixed(1) + ' ▲</span>' : '<span class="red">$' + vwap.toFixed(1) + ' ▼</span>';
+
+  const sigBox = document.getElementById('signalBox');
+  const sigHeader = document.getElementById('sigHeader');
+  const sigMain = document.getElementById('sigMain');
+  const sigSub = document.getElementById('sigSub');
+
+  const slDist = Math.max(atr * 1.3, price * 0.0025);
+  let mode = "WAIT";
+
+  if (adx < 22) {
+    sigBox.className = "signal-card sig-wait";
+    sigHeader.innerText = "⚠️ साईडवेज मार्केट (Wilder ADX: " + adx.toFixed(1) + " < 22)";
+    sigMain.innerText = "सध्या ट्रेड टाळा (WAIT)";
+    sigMain.className = "yellow";
+    sigSub.innerText = "खरा ट्रेंड नाही—ADX 22 च्या वर गेल्यावरच एन्ट्री घ्या.";
+  } else if (isMacroBull && aboveVwap && liveAboveEmas && macdHist > 0 && pdi > mdi && rsi >= 50 && rsi <= 69) {
+    if (bearishReversal) {
+      sigBox.className = "signal-card sig-wait";
+      sigHeader.innerText = "⚠️ वरच्या बाजूला Shooting Star (रिव्हर्सल धोका)";
+      sigMain.innerText = "तात्पुरते थांबा (WAIT)";
+      sigMain.className = "yellow";
+      sigSub.innerText = "पुढची हिरवी कँडल वर क्लोज झाल्याशिवाय BUY करू नका.";
+    } else {
+      mode = "LONG";
+      sigBox.className = "signal-card sig-long";
+      sigHeader.innerText = "✅ 6-Factor पक्का BUY (1H Bull + Live > EMA9/21 + MACD)";
+      sigMain.innerText = "🚀 STRONG LONG (BUY)";
+      sigMain.className = "green";
+      sigSub.innerText = "पॅटर्न: " + patText + " | " + sess.name;
+    }
+  } else if (isMacroBear && belowVwap && liveBelowEmas && macdHist < 0 && mdi > pdi && rsi <= 50 && rsi >= 31) {
+    if (bullishReversal) {
+      sigBox.className = "signal-card sig-wait";
+      sigHeader.innerText = "⚠️ खालच्या बाजूला Hammer सपोर्ट (बाउन्स धोका)";
+      sigMain.innerText = "तात्पुरते थांबा (WAIT)";
+      sigMain.className = "yellow";
+      sigSub.innerText = "पुढची लाल कँडल खाली क्लोज झाल्याशिवाय SELL करू नका.";
+    } else {
+      mode = "SHORT";
+      sigBox.className = "signal-card sig-short";
+      sigHeader.innerText = "✅ 6-Factor पक्का SELL (1H Bear + Live < EMA9/21 + MACD)";
+      sigMain.innerText = "📉 STRONG SHORT (SELL)";
+      sigMain.className = "red";
+      sigSub.innerText = "पॅटर्न: " + patText + " | " + sess.name;
+    }
+  } else {
+    sigBox.className = "signal-card sig-wait";
+    sigHeader.innerText = "🚫 सिग्नल फिल्टर: किंमत आणि ट्रेंड जुळत नाहीत";
+    sigMain.innerText = "प्रतीक्षा करा (NO ENTRY)";
+    sigMain.className = "yellow";
+    let reason = !liveAboveEmas && !liveBelowEmas ? "Live किंमत EMA 9/21 च्या मधोमध किंवा विरोधात आहे." : (rsi > 69 ? "RSI Overbought (" + rsi.toFixed(0) + ") आहे—टॉपला BUY टाळा." : (rsi < 31 ? "RSI Oversold (" + rsi.toFixed(0) + ") आहे—बॉटमला SELL टाळा." : "1H ट्रेंड, VWAP आणि MACD एका दिशेने येण्याची वाट पहा."));
+    sigSub.innerText = reason;
+  }
+
+  document.getElementById('entryLvl').innerText = "$" + price.toFixed(1);
+  if (mode === "SHORT") {
+    document.getElementById('slLvl').innerText = "$" + (price + slDist).toFixed(1);
+    document.getElementById('tp1Lvl').innerText = "$" + (price - slDist * 1.5).toFixed(1);
+    document.getElementById('tp2Lvl').innerText = "$" + (price - slDist * 2.2).toFixed(1);
+  } else {
+    document.getElementById('slLvl').innerText = "$" + (price - slDist).toFixed(1);
+    document.getElementById('tp1Lvl').innerText = "$" + (price + slDist * 1.5).toFixed(1);
+    document.getElementById('tp2Lvl').innerText = "$" + (price + slDist * 2.2).toFixed(1);
+  }
+
+  document.getElementById('analysisBox').innerHTML =
+    "🧠 <b>Crypto Pro 6-Factor रिपोर्ट (" + sym + "):</b><br/>" +
+    "• 1H EMA50: <b>$" + ema50_1h.toFixed(1) + "</b> | VWAP: <b>$" + vwap.toFixed(1) + "</b><br/>" +
+    "• Live vs EMA9/21: <b>" + (liveAboveEmas ? "वर (Bullish)" : liveBelowEmas ? "खाली (Bearish)" : "विरोधाभास (Wait)") + "</b> | MACD: <b>" + (macdHist >= 0 ? "+" : "") + macdHist.toFixed(1) + "</b><br/>" +
+    "• सुरक्षित रिस्क: ₹" + capInr + " वर (" + lev + "x) कमाल ₹" + Math.round(capInr * 0.02) + " SL ठेवा.";
 }
 
 async function fetchLiveTick() {
@@ -231,23 +333,9 @@ async function fetchLiveTick() {
       chgEl.innerText = (chg >= 0 ? "▲ +" : "▼ ") + chg.toFixed(2) + "% (24h)";
       chgEl.className = chg >= 0 ? "green" : "red";
       document.getElementById('statusBadge').innerText = "● LIVE " + new Date().toTimeString().slice(3,8);
-      if (cachedIndicators) updateLevelsWithLivePrice(price);
+      evaluateSignal(price);
     }
   } catch (e) {}
-}
-
-function updateLevelsWithLivePrice(price) {
-  const { slDist, mode } = cachedIndicators;
-  document.getElementById('entryLvl').innerText = "$" + price.toFixed(1);
-  if (mode === "SHORT") {
-    document.getElementById('slLvl').innerText = "$" + (price + slDist).toFixed(1);
-    document.getElementById('tp1Lvl').innerText = "$" + (price - slDist * 1.5).toFixed(1);
-    document.getElementById('tp2Lvl').innerText = "$" + (price - slDist * 2.2).toFixed(1);
-  } else {
-    document.getElementById('slLvl').innerText = "$" + (price - slDist).toFixed(1);
-    document.getElementById('tp1Lvl').innerText = "$" + (price + slDist * 1.5).toFixed(1);
-    document.getElementById('tp2Lvl').innerText = "$" + (price + slDist * 2.2).toFixed(1);
-  }
 }
 
 async function fullScan() {
@@ -256,9 +344,7 @@ async function fullScan() {
   const tf = document.getElementById('tf').value;
   const capInr = parseFloat(document.getElementById('capitalInr').value) || 15000;
   const lev = parseFloat(document.getElementById('lev').value) || 5;
-  const usdCap = capInr / 85;
-  document.getElementById('usdCapital').innerText = "भांडवल: $" + usdCap.toFixed(1);
-  document.getElementById('riskInr').innerText = "₹" + Math.round(capInr * 0.02) + " (" + lev + "x)";
+  document.getElementById('usdCapital').innerText = "भांडवल: $" + (capInr / 85).toFixed(1);
   document.getElementById('pairLabel').innerText = (sym === "PAXGUSDT" ? "GOLD SPOT" : "DELTA " + sym) + " लाईव्ह";
 
   const sess = getSessionInfo();
@@ -266,119 +352,55 @@ async function fullScan() {
   sessEl.innerText = sess.name;
   sessEl.style.color = sess.active ? "#4ade80" : "#facc15";
 
-  await fetchLiveTick();
-
   try {
-    const [resEntry, res15m] = await Promise.all([
-      fetch("https://api.binance.com/api/v3/klines?symbol=" + bSym + "&interval=" + tf + "&limit=60"),
-      fetch("https://api.binance.com/api/v3/klines?symbol=" + bSym + "&interval=15m&limit=60")
+    const [resEntry, res1h] = await Promise.all([
+      fetch("https://api.binance.com/api/v3/klines?symbol=" + bSym + "&interval=" + tf + "&limit=80"),
+      fetch("https://api.binance.com/api/v3/klines?symbol=" + bSym + "&interval=1h&limit=80")
     ]);
     const kEntry = await resEntry.json();
-    const k15 = await res15m.json();
+    const k1h = await res1h.json();
 
     const closes = kEntry.map(k => parseFloat(k[4]));
-    const closes15 = k15.map(k => parseFloat(k[4]));
-    const price = lastLivePrice > 0 ? lastLivePrice : closes[closes.length - 1];
+    const closes1h = k1h.map(k => parseFloat(k[4]));
 
     let pv = 0, vol = 0;
-    for (let i = kEntry.length - 24; i < kEntry.length; i++) {
+    for (let i = kEntry.length - 36; i < kEntry.length; i++) {
       let typ = (parseFloat(kEntry[i][2]) + parseFloat(kEntry[i][3]) + parseFloat(kEntry[i][4])) / 3;
       let v = parseFloat(kEntry[i][5]);
       pv += typ * v; vol += v;
     }
     const vwap = pv / (vol || 1);
 
-    const ema9 = calcEMA(closes.slice(-30), 9);
-    const ema21 = calcEMA(closes.slice(-40), 21);
-    const ema15_9 = calcEMA(closes15.slice(-30), 9);
-    const ema15_21 = calcEMA(closes15.slice(-40), 21);
+    const ema9Arr = calcEMAArray(closes, 9);
+    const ema21Arr = calcEMAArray(closes, 21);
+    const ema50_1hArr = calcEMAArray(closes1h, 50);
+
+    const ema9 = ema9Arr[ema9Arr.length - 1];
+    const ema21 = ema21Arr[ema21Arr.length - 1];
+    const ema50_1h = ema50_1hArr[ema50_1hArr.length - 1];
     const rsi = calcRSI(closes, 14);
-    const { adx, atr } = calcADX(kEntry, 14);
+    const { adx, pdi, mdi, atr } = calcWilderADX(kEntry, 14);
+    const { hist: macdHist } = calcMACD(closes);
 
-    const isBull15 = ema15_9 > ema15_21 && closes15[closes15.length - 1] > ema15_21;
-    const isBear15 = ema15_9 < ema15_21 && closes15[closes15.length - 1] < ema15_21;
-    const aboveVwap = price > vwap;
-    const belowVwap = price < vwap;
-
-    document.getElementById('trend15m').innerHTML = isBull15 ? '<span class="green">तेजी (BULL) ▲</span>' : (isBear15 ? '<span class="red">मंदी (BEAR) ▼</span>' : '<span class="yellow">मिश्र (FLAT)</span>');
-    document.getElementById('adxVal').innerHTML = adx >= 20 ? '<span class="green">' + adx.toFixed(1) + ' (वेगवान)</span>' : '<span class="yellow">' + adx.toFixed(1) + ' (मंद)</span>';
-    document.getElementById('vwapVal').innerHTML = aboveVwap ? '<span class="green">$' + vwap.toFixed(1) + ' ▲</span>' : '<span class="red">$' + vwap.toFixed(1) + ' ▼</span>';
+    document.getElementById('adxVal').innerHTML = adx >= 22 ? '<span class="green">' + adx.toFixed(1) + ' (Strong)</span>' : '<span class="yellow">' + adx.toFixed(1) + ' (Weak)</span>';
     document.getElementById('emaVal').innerText = ema9.toFixed(0) + " / " + ema21.toFixed(0);
-    document.getElementById('rsiVal').innerText = rsi.toFixed(1);
+    document.getElementById('macdVal').innerHTML = macdHist >= 0 ? '<span class="green">+' + macdHist.toFixed(1) + ' ▲</span>' : '<span class="red">' + macdHist.toFixed(1) + ' ▼</span>';
+    document.getElementById('rsiVal').innerHTML = (rsi >= 50 && rsi <= 69) ? '<span class="green">' + rsi.toFixed(1) + '</span>' : ((rsi <= 50 && rsi >= 31) ? '<span class="red">' + rsi.toFixed(1) + '</span>' : '<span class="yellow">' + rsi.toFixed(1) + ' (Extreme)</span>');
 
     const cPrev = kEntry[kEntry.length - 2];
     const o = parseFloat(cPrev[1]), h = parseFloat(cPrev[2]), l = parseFloat(cPrev[3]), cl = parseFloat(cPrev[4]);
     const body = Math.abs(cl - o);
     const lowerWick = Math.min(o, cl) - l;
     const upperWick = h - Math.max(o, cl);
-    let patText = "नॉर्मल कँडल";
-    let bearishReversal = false, bullishReversal = false;
+    let patText = "नॉर्मल कँडल", bearishReversal = false, bullishReversal = false;
 
     if (lowerWick > body * 2 && upperWick < body) { patText = "🔨 Bullish Hammer"; bullishReversal = true; }
-    else if (upperWick > body * 2 && lowerWick < body) { patText = "🌠 Shooting Star (मंदी संकेत)"; bearishReversal = true; }
+    else if (upperWick > body * 2 && lowerWick < body) { patText = "🌠 Shooting Star"; bearishReversal = true; }
     else if (cl > o && body > atr * 0.7) patText = "🟢 Strong Bullish Candle";
     else if (cl < o && body > atr * 0.7) patText = "🔴 Strong Bearish Candle";
 
-    const sigBox = document.getElementById('signalBox');
-    const sigHeader = document.getElementById('sigHeader');
-    const sigMain = document.getElementById('sigMain');
-    const sigSub = document.getElementById('sigSub');
-
-    const slDist = Math.max(atr * 1.2, price * 0.0025);
-    let mode = "WAIT";
-
-    if (adx < 20) {
-      sigBox.className = "signal-card sig-wait";
-      sigHeader.innerText = "⚠️ TRAP झोन / मंद मार्केट (ADX < 20)";
-      sigMain.innerText = "सध्या ट्रेड टाळा (WAIT)";
-      sigMain.className = "yellow";
-      sigSub.innerText = "मोमेंटम कमी आहे—ADX 20 च्या वर गेल्यावरच एन्ट्री घ्या.";
-    } else if (isBull15 && aboveVwap && ema9 > ema21 && rsi < 78) {
-      if (bearishReversal) {
-        sigBox.className = "signal-card sig-wait";
-        sigHeader.innerText = "⚠️ सावधान! वरच्या बाजूला Shooting Star";
-        sigMain.innerText = "तात्पुरते थांबा (REVERSAL RISK)";
-        sigMain.className = "yellow";
-        sigSub.innerText = "ट्रेंड तेजीत आहे पण मंदीची कँडल बनली आहे—पुढची हिरवी कँडल क्लोज होऊ द्या.";
-      } else {
-        mode = "LONG";
-        sigBox.className = "signal-card sig-long";
-        sigHeader.innerText = "✅ पक्का सिग्नल (15m BULL + VWAP + ADX)";
-        sigMain.innerText = "🚀 STRONG LONG (BUY)";
-        sigMain.className = "green";
-        sigSub.innerText = "कँडल पॅटर्न: " + patText + " | " + sess.name;
-      }
-    } else if (isBear15 && belowVwap && ema9 < ema21 && rsi > 22) {
-      if (bullishReversal) {
-        sigBox.className = "signal-card sig-wait";
-        sigHeader.innerText = "⚠️ सावधान! खालच्या बाजूला Hammer सपोर्ट";
-        sigMain.innerText = "तात्पुरते थांबा (BOUNCE RISK)";
-        sigMain.className = "yellow";
-        sigSub.innerText = "ट्रेंड मंदीत आहे पण सपोर्टवर Hammer बनला आहे—पुढची लाल कँडल क्लोज होऊ द्या.";
-      } else {
-        mode = "SHORT";
-        sigBox.className = "signal-card sig-short";
-        sigHeader.innerText = "✅ पक्का सिग्नल (15m BEAR + VWAP + ADX)";
-        sigMain.innerText = "📉 STRONG SHORT (SELL)";
-        sigMain.className = "red";
-        sigSub.innerText = "कँडल पॅटर्न: " + patText + " | " + sess.name;
-      }
-    } else {
-      sigBox.className = "signal-card sig-wait";
-      sigHeader.innerText = "🚫 Smart Gatekeeper फिल्टर सक्रिय";
-      sigMain.innerText = "प्रतीक्षा करा (NO SYNC)";
-      sigMain.className = "yellow";
-      sigSub.innerText = "15m ट्रेंड आणि VWAP एकाच दिशेने जुळण्याची वाट पहा.";
-    }
-
-    cachedIndicators = { slDist, mode };
-    updateLevelsWithLivePrice(price);
-
-    document.getElementById('analysisBox').innerHTML =
-      "🧠 <b>13-Layer विश्लेषण (" + sym + "):</b><br/>" +
-      "• १५m मुख्य ट्रेंड: <b>" + (isBull15 ? "तेजी (BULL)" : isBear15 ? "मंदी (BEAR)" : "साईडवेज") + "</b> | VWAP: <b>$" + vwap.toFixed(1) + "</b><br/>" +
-      "• कँडल पॅटर्न (Layer 13): <b>" + patText + "</b><br/>" +
-      "• रिस्क नियम: तुमच्या ₹" + capInr + " भांडवलावर (" + lev + "x) कमाल ₹" + Math.round(capInr*0.02) + " रिस्क ठेवा.";
+    cachedState = { ema50_1h, vwap, ema9, ema21, rsi, adx, pdi, mdi, atr, macdHist, patText, bearishReversal, bullishReversal, sess, sym, capInr, lev };
+    await fetchLiveTick();
   } catch (e) {}
 }
 
