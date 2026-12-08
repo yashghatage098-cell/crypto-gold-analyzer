@@ -5,10 +5,13 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "splash": {
+      "backgroundColor": "#070d19"
+    },
     "android": {
       "package": "com.yash.cryptogoldanalyzer",
       "adaptiveIcon": {
-        "backgroundColor": "#0b1120"
+        "backgroundColor": "#070d19"
       }
     }
   }
