@@ -8,7 +8,7 @@ const HTML_CONTENT = `
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Crypto & Gold Pro</title>
+<title>Delta & Gold Pro v3</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
   body { background: #070d19; color: #f8fafc; padding: 12px; padding-bottom: 40px; }
@@ -27,7 +27,7 @@ const HTML_CONTENT = `
   .sig-long { background: #052e16; border-color: #22c55e; }
   .sig-short { background: #450a0a; border-color: #ef4444; }
   .sig-wait { background: #1e293b; border-color: #f59e0b; }
-  .metric-val { font-size: 14px; font-weight: 800; margin-top: 2px; }
+  .metric-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
   .green { color: #4ade80; }
   .red { color: #f87171; }
   .yellow { color: #facc15; }
@@ -39,41 +39,47 @@ const HTML_CONTENT = `
 <body>
   <div class="header">
     <div>
-      <div class="title">⚡ DELTA & GOLD PRO v2</div>
-      <div style="font-size:11px;color:#94a3b8;">1H EMA50 + VWAP + MACD + Wilder ADX</div>
+      <div class="title">⚡ DELTA & GOLD PRO v3</div>
+      <div style="font-size:11px;color:#94a3b8;">Delta Live + SuperTrend + 1H EMA50 + MACD</div>
     </div>
     <div class="badge" id="statusBadge">● 2s LIVE</div>
   </div>
 
   <div class="grid2">
     <div class="card">
-      <label>१. पेअर निवडा (Asset)</label>
+      <label>१. पेअर निवडा (Delta Pair)</label>
       <select id="symbol" onchange="fullScan()">
         <option value="BTCUSD">BITCOIN (Delta BTCUSD)</option>
-        <option value="PAXGUSDT">GOLD SPOT (XAU/USD)</option>
+        <option value="XAUTUSD">GOLD (Delta XAUTUSD)</option>
         <option value="ETHUSD">ETHEREUM (Delta ETHUSD)</option>
       </select>
     </div>
     <div class="card">
       <label>२. एन्ट्री टाईमफ्रेम</label>
       <select id="tf" onchange="fullScan()">
-        <option value="5m" selected>५ मिनिटे (Scalp/Intraday)</option>
-        <option value="15m">१५ मिनिटे (Swing)</option>
+        <option value="5m">५ मिनिटे (Scalp)</option>
+        <option value="15m" selected>१५ मिनिटे (Accurate)</option>
       </select>
     </div>
   </div>
 
   <div class="grid2">
     <div class="card">
-      <label>३. तुमचे भांडवल (₹ INR)</label>
-      <input type="number" id="capitalInr" value="15000" onchange="fullScan()" />
+      <label>३. भांडवल (₹ INR) व लिव्हरेज</label>
+      <div style="display:flex;gap:4px;">
+        <input type="number" id="capitalInr" value="15000" style="width:58%;" onchange="fullScan()" />
+        <select id="lev" style="width:42%;" onchange="fullScan()">
+          <option value="5" selected>5x</option>
+          <option value="10">10x</option>
+          <option value="3">3x</option>
+        </select>
+      </div>
     </div>
     <div class="card">
-      <label>४. सुरक्षित लिव्हरेज</label>
-      <select id="lev" onchange="fullScan()">
-        <option value="5" selected>5x (Safe - Best)</option>
-        <option value="10">10x (Pro Limit)</option>
-        <option value="3">3x (Ultra Safe)</option>
+      <label>४. सेशन फिल्टर (Trap Guard)</label>
+      <select id="sessMode" onchange="fullScan()">
+        <option value="STRICT" selected>Strict (फक्त Prime Session)</option>
+        <option value="ALL">24x7 सर्व सेशन दाखवा</option>
       </select>
     </div>
   </div>
@@ -92,9 +98,9 @@ const HTML_CONTENT = `
   </div>
 
   <div class="signal-card sig-wait" id="signalBox">
-    <div style="font-size:12px;font-weight:700;color:#cbd5e1;" id="sigHeader">🔍 6-Factor Crypto स्कॅन सुरू...</div>
+    <div style="font-size:12px;font-weight:700;color:#cbd5e1;" id="sigHeader">🔍 7-Factor Pro स्कॅन सुरू...</div>
     <div style="font-size:20px;font-weight:900;margin:6px 0;" id="sigMain">प्रतीक्षा करा (WAIT)</div>
-    <div style="font-size:12px;color:#fde047;" id="sigSub">1H ट्रेंड, MACD आणि Live Price तपासत आहे...</div>
+    <div style="font-size:12px;color:#fde047;" id="sigSub">Delta Live चार्ट आणि SuperTrend तपासत आहे...</div>
   </div>
 
   <div class="grid2">
@@ -118,16 +124,16 @@ const HTML_CONTENT = `
 
   <div class="grid3">
     <div class="card">
+      <label>SuperTrend (10,3)</label>
+      <div class="metric-val" id="stVal">--</div>
+    </div>
+    <div class="card">
       <label>1H EMA 50 ट्रेंड</label>
       <div class="metric-val" id="trend1h">--</div>
     </div>
     <div class="card">
       <label>Wilder ADX (14)</label>
       <div class="metric-val" id="adxVal">--</div>
-    </div>
-    <div class="card">
-      <label>VWAP लेव्हल</label>
-      <div class="metric-val" id="vwapVal">--</div>
     </div>
     <div class="card">
       <label>EMA 9 / 21</label>
@@ -138,13 +144,13 @@ const HTML_CONTENT = `
       <div class="metric-val" id="macdVal">--</div>
     </div>
     <div class="card">
-      <label>RSI (52-68 / 32-48)</label>
+      <label>RSI (14)</label>
       <div class="metric-val" id="rsiVal">--</div>
     </div>
   </div>
 
   <div class="pattern-box" id="analysisBox">
-    🧠 <b>Crypto Pro विश्लेषण:</b> डेटा लोड होत आहे...
+    🧠 <b>Delta Pro विश्लेषण:</b> डेटा लोड होत आहे...
   </div>
 
   <button class="btn" onclick="fullScan()">🔄 आत्ता पूर्ण स्कॅन करा (Tick: 2s)</button>
@@ -167,7 +173,7 @@ function calcMACD(closes) {
   const signalLine = calcEMAArray(macdLine, 9);
   const lastM = macdLine[macdLine.length - 1];
   const lastS = signalLine[signalLine.length - 1];
-  return { macd: lastM, signal: lastS, hist: lastM - lastS };
+  return { hist: lastM - lastS };
 }
 
 function calcRSI(closes, period = 14) {
@@ -179,6 +185,24 @@ function calcRSI(closes, period = 14) {
   if (losses === 0) return 100;
   let rs = (gains / period) / (losses / period);
   return 100 - (100 / (1 + rs));
+}
+
+function calcSuperTrend(klines, period = 10, mult = 3) {
+  let trs = [];
+  for (let i = 1; i < klines.length; i++) {
+    let h = parseFloat(klines[i][2]), l = parseFloat(klines[i][3]), pc = parseFloat(klines[i-1][4]);
+    trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+  }
+  const atr = trs.slice(-period).reduce((a,b)=>a+b,0) / period;
+  const last = klines[klines.length - 1];
+  const prev = klines[klines.length - 2];
+  const hl2 = (parseFloat(last[2]) + parseFloat(last[3])) / 2;
+  const close = parseFloat(last[4]);
+  const prevClose = parseFloat(prev[4]);
+  const upperBand = hl2 + mult * atr;
+  const lowerBand = hl2 - mult * atr;
+  const isBull = close > (lowerBand + upperBand) / 2 && close >= prevClose;
+  return { isBull, atr, upperBand, lowerBand };
 }
 
 function calcWilderADX(klines, period = 14) {
@@ -213,12 +237,12 @@ function getSessionInfo() {
   document.getElementById('istClock').innerText = ist.toTimeString().slice(0,8) + " IST";
   if (hr >= 18.5 && hr <= 23.5) return { name: "🔥 US/NY Prime Session", active: true };
   if (hr >= 13.5 && hr < 18.5) return { name: "⚡ London Session Active", active: true };
-  return { name: "🐢 Asian Low-Volume Zone", active: false };
+  return { name: "🐢 Asian Slow Zone", active: false };
 }
 
 function evaluateSignal(price) {
   if (!cachedState) return;
-  const { ema50_1h, vwap, ema9, ema21, rsi, adx, pdi, mdi, atr, macdHist, patText, bearishReversal, bullishReversal, sess, sym, capInr, lev } = cachedState;
+  const { ema50_1h, vwap, ema9, ema21, rsi, adx, pdi, mdi, atr, macdHist, stBull, patText, hasBearCandle, hasBullCandle, sess, sym, capInr, lev, sessMode } = cachedState;
 
   const isMacroBull = price > ema50_1h;
   const isMacroBear = price < ema50_1h;
@@ -227,78 +251,83 @@ function evaluateSignal(price) {
   const aboveVwap = price > vwap;
   const belowVwap = price < vwap;
 
-  document.getElementById('trend1h').innerHTML = isMacroBull ? '<span class="green">BULL (>' + ema50_1h.toFixed(0) + ') ▲</span>' : '<span class="red">BEAR (<' + ema50_1h.toFixed(0) + ') ▼</span>';
-  document.getElementById('vwapVal').innerHTML = aboveVwap ? '<span class="green">$' + vwap.toFixed(1) + ' ▲</span>' : '<span class="red">$' + vwap.toFixed(1) + ' ▼</span>';
+  document.getElementById('trend1h').innerHTML = isMacroBull ? '<span class="green">BULL ▲</span>' : '<span class="red">BEAR ▼</span>';
+  document.getElementById('stVal').innerHTML = stBull ? '<span class="green">BUY ▲</span>' : '<span class="red">SELL ▼</span>';
 
   const sigBox = document.getElementById('signalBox');
   const sigHeader = document.getElementById('sigHeader');
   const sigMain = document.getElementById('sigMain');
   const sigSub = document.getElementById('sigSub');
 
-  const slDist = Math.max(atr * 1.3, price * 0.0025);
+  const slDist = Math.max(atr * 1.3, price * 0.0022);
   let mode = "WAIT";
 
-  if (adx < 22) {
+  if (sessMode === "STRICT" && !sess.active) {
     sigBox.className = "signal-card sig-wait";
-    sigHeader.innerText = "⚠️ साईडवेज मार्केट (Wilder ADX: " + adx.toFixed(1) + " < 22)";
-    sigMain.innerText = "सध्या ट्रेड टाळा (WAIT)";
+    sigHeader.innerText = "🐢 Asian Slow Session (रात्र / सकाळ ट्रॅप झोन)";
+    sigMain.innerText = "ट्रेड टाळा (SESSION LOCK)";
     sigMain.className = "yellow";
-    sigSub.innerText = "खरा ट्रेंड नाही—ADX 22 च्या वर गेल्यावरच एन्ट्री घ्या.";
-  } else if (isMacroBull && aboveVwap && liveAboveEmas && macdHist > 0 && pdi > mdi && rsi >= 50 && rsi <= 69) {
-    if (bearishReversal) {
+    sigSub.innerText = "दुपारी १:३० (London) किंवा संध्याकाळी ६:३० (US) नंतरच ट्रेड घ्या.";
+  } else if (adx < 22) {
+    sigBox.className = "signal-card sig-wait";
+    sigHeader.innerText = "⚠️ साईडवेज मार्केट (ADX: " + adx.toFixed(1) + " < 22)";
+    sigMain.innerText = "प्रतीक्षा करा (NO TREND)";
+    sigMain.className = "yellow";
+    sigSub.innerText = "मोमेंटम कमी आहे—ADX 22+ गेल्यावरच एन्ट्री घ्या.";
+  } else if (isMacroBull && stBull && aboveVwap && liveAboveEmas && macdHist > 0 && pdi > mdi && rsi >= 50 && rsi <= 68) {
+    if (hasBearCandle) {
       sigBox.className = "signal-card sig-wait";
-      sigHeader.innerText = "⚠️ वरच्या बाजूला Shooting Star (रिव्हर्सल धोका)";
-      sigMain.innerText = "तात्पुरते थांबा (WAIT)";
+      sigHeader.innerText = "⚠️ विरोधाभास: मंदीची कँडल बनली आहे";
+      sigMain.innerText = "थांबा (CANDLE CONFLICT)";
       sigMain.className = "yellow";
-      sigSub.innerText = "पुढची हिरवी कँडल वर क्लोज झाल्याशिवाय BUY करू नका.";
+      sigSub.innerText = "पॅटर्न: " + patText + " — पुढची हिरवी कँडल क्लोज होऊ द्या.";
     } else {
       mode = "LONG";
       sigBox.className = "signal-card sig-long";
-      sigHeader.innerText = "✅ 6-Factor पक्का BUY (1H Bull + Live > EMA9/21 + MACD)";
+      sigHeader.innerText = "✅ 7-Factor पक्का BUY (Delta + SuperTrend + 1H Bull)";
       sigMain.innerText = "🚀 STRONG LONG (BUY)";
       sigMain.className = "green";
       sigSub.innerText = "पॅटर्न: " + patText + " | " + sess.name;
     }
-  } else if (isMacroBear && belowVwap && liveBelowEmas && macdHist < 0 && mdi > pdi && rsi <= 50 && rsi >= 31) {
-    if (bullishReversal) {
+  } else if (isMacroBear && !stBull && belowVwap && liveBelowEmas && macdHist < 0 && mdi > pdi && rsi <= 50 && rsi >= 32) {
+    if (hasBullCandle) {
       sigBox.className = "signal-card sig-wait";
-      sigHeader.innerText = "⚠️ खालच्या बाजूला Hammer सपोर्ट (बाउन्स धोका)";
-      sigMain.innerText = "तात्पुरते थांबा (WAIT)";
+      sigHeader.innerText = "⚠️ विरोधाभास: तेजीची कँडल बनली आहे";
+      sigMain.innerText = "थांबा (CANDLE CONFLICT)";
       sigMain.className = "yellow";
-      sigSub.innerText = "पुढची लाल कँडल खाली क्लोज झाल्याशिवाय SELL करू नका.";
+      sigSub.innerText = "पॅटर्न: " + patText + " — पुढची लाल कँडल क्लोज होऊ द्या.";
     } else {
       mode = "SHORT";
       sigBox.className = "signal-card sig-short";
-      sigHeader.innerText = "✅ 6-Factor पक्का SELL (1H Bear + Live < EMA9/21 + MACD)";
+      sigHeader.innerText = "✅ 7-Factor पक्का SELL (Delta + SuperTrend + 1H Bear)";
       sigMain.innerText = "📉 STRONG SHORT (SELL)";
       sigMain.className = "red";
       sigSub.innerText = "पॅटर्न: " + patText + " | " + sess.name;
     }
   } else {
     sigBox.className = "signal-card sig-wait";
-    sigHeader.innerText = "🚫 सिग्नल फिल्टर: किंमत आणि ट्रेंड जुळत नाहीत";
+    sigHeader.innerText = "🚫 7-Factor फिल्टर: सर्व संकेत एका दिशेने नाहीत";
     sigMain.innerText = "प्रतीक्षा करा (NO ENTRY)";
     sigMain.className = "yellow";
-    let reason = !liveAboveEmas && !liveBelowEmas ? "Live किंमत EMA 9/21 च्या मधोमध किंवा विरोधात आहे." : (rsi > 69 ? "RSI Overbought (" + rsi.toFixed(0) + ") आहे—टॉपला BUY टाळा." : (rsi < 31 ? "RSI Oversold (" + rsi.toFixed(0) + ") आहे—बॉटमला SELL टाळा." : "1H ट्रेंड, VWAP आणि MACD एका दिशेने येण्याची वाट पहा."));
-    sigSub.innerText = reason;
+    sigSub.innerText = "SuperTrend, 1H EMA50, VWAP आणि Live Price जुळण्याची वाट पहा.";
   }
 
-  document.getElementById('entryLvl').innerText = "$" + price.toFixed(1);
+  document.getElementById('entryLvl').innerText = "$" + price.toFixed(2);
   if (mode === "SHORT") {
-    document.getElementById('slLvl').innerText = "$" + (price + slDist).toFixed(1);
-    document.getElementById('tp1Lvl').innerText = "$" + (price - slDist * 1.5).toFixed(1);
-    document.getElementById('tp2Lvl').innerText = "$" + (price - slDist * 2.2).toFixed(1);
+    document.getElementById('slLvl').innerText = "$" + (price + slDist).toFixed(2);
+    document.getElementById('tp1Lvl').innerText = "$" + (price - slDist * 1.5).toFixed(2);
+    document.getElementById('tp2Lvl').innerText = "$" + (price - slDist * 2.2).toFixed(2);
   } else {
-    document.getElementById('slLvl').innerText = "$" + (price - slDist).toFixed(1);
-    document.getElementById('tp1Lvl').innerText = "$" + (price + slDist * 1.5).toFixed(1);
-    document.getElementById('tp2Lvl').innerText = "$" + (price + slDist * 2.2).toFixed(1);
+    document.getElementById('slLvl').innerText = "$" + (price - slDist).toFixed(2);
+    document.getElementById('tp1Lvl').innerText = "$" + (price + slDist * 1.5).toFixed(2);
+    document.getElementById('tp2Lvl').innerText = "$" + (price + slDist * 2.2).toFixed(2);
   }
 
   document.getElementById('analysisBox').innerHTML =
-    "🧠 <b>Crypto Pro 6-Factor रिपोर्ट (" + sym + "):</b><br/>" +
-    "• 1H EMA50: <b>$" + ema50_1h.toFixed(1) + "</b> | VWAP: <b>$" + vwap.toFixed(1) + "</b><br/>" +
-    "• Live vs EMA9/21: <b>" + (liveAboveEmas ? "वर (Bullish)" : liveBelowEmas ? "खाली (Bearish)" : "विरोधाभास (Wait)") + "</b> | MACD: <b>" + (macdHist >= 0 ? "+" : "") + macdHist.toFixed(1) + "</b><br/>" +
-    "• सुरक्षित रिस्क: ₹" + capInr + " वर (" + lev + "x) कमाल ₹" + Math.round(capInr * 0.02) + " SL ठेवा.";
+    "🧠 <b>Delta Pro रिपोर्ट (" + sym + "):</b><br/>" +
+    "• 1H EMA50: <b>$" + ema50_1h.toFixed(2) + "</b> | VWAP: <b>$" + vwap.toFixed(2) + "</b><br/>" +
+    "• SuperTrend: <b>" + (stBull ? "BULLISH" : "BEARISH") + "</b> | कँडल: <b>" + patText + "</b><br/>" +
+    "• रिस्क नियम: ₹" + capInr + " भांडवलावर (" + lev + "x) कमाल ₹" + Math.round(capInr * 0.02) + " SL ठेवा.";
 }
 
 async function fetchLiveTick() {
@@ -306,25 +335,23 @@ async function fetchLiveTick() {
   getSessionInfo();
   try {
     let price = 0, chg = 0;
-    if (sym === "BTCUSD" || sym === "ETHUSD") {
-      const res = await fetch("https://api.india.delta.exchange/v2/tickers/" + sym + "?_t=" + Date.now());
-      const data = await res.json();
-      if (data && data.result) {
-        price = parseFloat(data.result.mark_price || data.result.close);
-        const open24 = parseFloat(data.result.open || price);
-        chg = ((price - open24) / (open24 || 1)) * 100;
-      }
+    const res = await fetch("https://api.india.delta.exchange/v2/tickers/" + sym + "?_t=" + Date.now());
+    const data = await res.json();
+    if (data && data.result) {
+      price = parseFloat(data.result.mark_price || data.result.close);
+      const open24 = parseFloat(data.result.open || price);
+      chg = ((price - open24) / (open24 || 1)) * 100;
     }
     if (!price) {
-      const bSym = sym === "PAXGUSDT" ? "PAXGUSDT" : sym + "T";
-      const res = await fetch("https://api.binance.com/api/v3/ticker/24hr?symbol=" + bSym);
-      const t24 = await res.json();
+      const bSym = sym === "XAUTUSD" ? "PAXGUSDT" : sym + "T";
+      const resB = await fetch("https://api.binance.com/api/v3/ticker/24hr?symbol=" + bSym);
+      const t24 = await resB.json();
       price = parseFloat(t24.lastPrice);
       chg = parseFloat(t24.priceChangePercent);
     }
     if (price > 0) {
       const el = document.getElementById('livePrice');
-      el.innerText = "$" + price.toLocaleString(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 2});
+      el.innerText = "$" + price.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
       if (lastLivePrice > 0) {
         el.style.color = price > lastLivePrice ? "#4ade80" : (price < lastLivePrice ? "#f87171" : "#ffffff");
       }
@@ -340,12 +367,14 @@ async function fetchLiveTick() {
 
 async function fullScan() {
   const sym = document.getElementById('symbol').value;
-  const bSym = sym === "PAXGUSDT" ? "PAXGUSDT" : sym + "T";
+  const bSym = sym === "XAUTUSD" ? "PAXGUSDT" : sym + "T";
   const tf = document.getElementById('tf').value;
   const capInr = parseFloat(document.getElementById('capitalInr').value) || 15000;
   const lev = parseFloat(document.getElementById('lev').value) || 5;
+  const sessMode = document.getElementById('sessMode').value;
+
   document.getElementById('usdCapital').innerText = "भांडवल: $" + (capInr / 85).toFixed(1);
-  document.getElementById('pairLabel').innerText = (sym === "PAXGUSDT" ? "GOLD SPOT" : "DELTA " + sym) + " लाईव्ह";
+  document.getElementById('pairLabel').innerText = "DELTA " + sym + " लाईव्ह";
 
   const sess = getSessionInfo();
   const sessEl = document.getElementById('sessionTag');
@@ -381,25 +410,26 @@ async function fullScan() {
     const rsi = calcRSI(closes, 14);
     const { adx, pdi, mdi, atr } = calcWilderADX(kEntry, 14);
     const { hist: macdHist } = calcMACD(closes);
+    const { isBull: stBull } = calcSuperTrend(kEntry, 10, 3);
 
-    document.getElementById('adxVal').innerHTML = adx >= 22 ? '<span class="green">' + adx.toFixed(1) + ' (Strong)</span>' : '<span class="yellow">' + adx.toFixed(1) + ' (Weak)</span>';
-    document.getElementById('emaVal').innerText = ema9.toFixed(0) + " / " + ema21.toFixed(0);
-    document.getElementById('macdVal').innerHTML = macdHist >= 0 ? '<span class="green">+' + macdHist.toFixed(1) + ' ▲</span>' : '<span class="red">' + macdHist.toFixed(1) + ' ▼</span>';
-    document.getElementById('rsiVal').innerHTML = (rsi >= 50 && rsi <= 69) ? '<span class="green">' + rsi.toFixed(1) + '</span>' : ((rsi <= 50 && rsi >= 31) ? '<span class="red">' + rsi.toFixed(1) + '</span>' : '<span class="yellow">' + rsi.toFixed(1) + ' (Extreme)</span>');
+    document.getElementById('adxVal').innerHTML = adx >= 22 ? '<span class="green">' + adx.toFixed(1) + '</span>' : '<span class="yellow">' + adx.toFixed(1) + '</span>';
+    document.getElementById('emaVal').innerText = ema9.toFixed(1) + "/" + ema21.toFixed(1);
+    document.getElementById('macdVal').innerHTML = macdHist >= 0 ? '<span class="green">+' + macdHist.toFixed(2) + ' ▲</span>' : '<span class="red">' + macdHist.toFixed(2) + ' ▼</span>';
+    document.getElementById('rsiVal').innerText = rsi.toFixed(1);
 
     const cPrev = kEntry[kEntry.length - 2];
     const o = parseFloat(cPrev[1]), h = parseFloat(cPrev[2]), l = parseFloat(cPrev[3]), cl = parseFloat(cPrev[4]);
     const body = Math.abs(cl - o);
     const lowerWick = Math.min(o, cl) - l;
     const upperWick = h - Math.max(o, cl);
-    let patText = "नॉर्मल कँडल", bearishReversal = false, bullishReversal = false;
+    let patText = "नॉर्मल कँडल", hasBearCandle = false, hasBullCandle = false;
 
-    if (lowerWick > body * 2 && upperWick < body) { patText = "🔨 Bullish Hammer"; bullishReversal = true; }
-    else if (upperWick > body * 2 && lowerWick < body) { patText = "🌠 Shooting Star"; bearishReversal = true; }
-    else if (cl > o && body > atr * 0.7) patText = "🟢 Strong Bullish Candle";
-    else if (cl < o && body > atr * 0.7) patText = "🔴 Strong Bearish Candle";
+    if (lowerWick > body * 2 && upperWick < body) { patText = "🔨 Bullish Hammer"; hasBullCandle = true; }
+    else if (upperWick > body * 2 && lowerWick < body) { patText = "🌠 Shooting Star"; hasBearCandle = true; }
+    else if (cl > o && body > atr * 0.6) { patText = "🟢 Strong Bullish Candle"; hasBullCandle = true; }
+    else if (cl < o && body > atr * 0.6) { patText = "🔴 Strong Bearish Candle"; hasBearCandle = true; }
 
-    cachedState = { ema50_1h, vwap, ema9, ema21, rsi, adx, pdi, mdi, atr, macdHist, patText, bearishReversal, bullishReversal, sess, sym, capInr, lev };
+    cachedState = { ema50_1h, vwap, ema9, ema21, rsi, adx, pdi, mdi, atr, macdHist, stBull, patText, hasBearCandle, hasBullCandle, sess, sym, capInr, lev, sessMode };
     await fetchLiveTick();
   } catch (e) {}
 }
