@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Crypto & Gold Analyzer Pro",
+    "slug": "crypto-gold-analyzer",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.yash.cryptogoldanalyzer",
+      "adaptiveIcon": {
+        "backgroundColor": "#0b1120"
+      }
+    }
+  }
+}
